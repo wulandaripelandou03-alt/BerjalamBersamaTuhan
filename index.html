@@ -1,0 +1,77 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 — Berjalan Bersama Tuhan</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jurnal 2027">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--cream:#fdf6ee;--pink:#f6dadd;--rose:#a9636f;--ink:#543b40;--paper:#fffcf8}
+*{box-sizing:border-box}body{margin:0;background:var(--pink);color:var(--ink);font:18px/1.6 Georgia,serif;padding:env(safe-area-inset-top) 0 0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px}
+button{font:inherit;border:1px solid var(--rose);border-radius:20px;background:var(--cream);color:var(--ink);padding:6px 14px;white-space:nowrap;cursor:pointer}
+button.on,.main{background:var(--rose);color:#fff}
+main{max-width:720px;margin:0 auto 40px;background:var(--paper);min-height:80vh;padding:28px 24px 48px 40px;border-radius:6px 22px 22px 6px;border-left:12px solid var(--rose);box-shadow:0 8px 30px #a9636f33}
+h1,h2{font-family:"Snell Roundhand","Savoye LET",cursive;color:var(--rose);margin:0 0 8px;font-size:2.2rem;line-height:1.3}
+label{display:block;margin:22px 0 4px}
+textarea{width:100%;min-height:96px;border:0;resize:vertical;font:inherit;color:inherit;padding:0 4px;line-height:32px;background:repeating-linear-gradient(transparent 0 31px,var(--pink) 31px 32px);background-attachment:local}
+input,select{font:inherit;color:inherit;background:var(--cream);border:1px solid var(--pink);border-radius:10px;padding:6px 10px;max-width:100%}
+.card{display:block;width:100%;text-align:left;white-space:normal;border-radius:12px;margin:8px 0;border-color:var(--pink)}
+.center{text-align:center}small{opacity:.75}.row{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#cetak{display:none}
+@media print{body{background:#fff}nav,main{display:none}#cetak{display:block;padding:20px}#cetak section{break-inside:avoid;margin-bottom:20px}#cetak p{white-space:pre-wrap}}
+</style></head><body><nav id="nav"></nav><main id="app"></main><div id="cetak"></div>
+<script>
+const S={
+jurnal:{t:"Jurnal Harian",m:"date",q:["Apa yang saya syukuri hari ini?","Apa yang ingin saya doakan?","Apa yang saya pelajari hari ini?","Apa yang membuat saya bahagia atau menjadi tantangan?","Apa yang ingin saya lakukan lebih baik besok?"]},
+doa:{t:"Jurnal Doa",m:"list",q:["Apa yang sedang saya doakan?","Apa yang ingin saya serahkan kepada Tuhan?","Catatan jawaban doa"]},
+tujuan:{t:"Tujuan 2027",m:"one",q:["Tujuan rohani","Tujuan pribadi","Tujuan keluarga","Tujuan pekerjaan","Tujuan keuangan"]},
+bulan:{t:"Refleksi Bulanan",m:"month",q:["Apa yang berhasil saya lalui?","Apa yang Tuhan ajarkan kepada saya?","Berkat apa yang paling saya syukuri?","Apa yang ingin saya perbaiki bulan depan?"]},
+kenang:{t:"Kenangan 2027",m:"list",q:["Catatan momen berharga","Pengalaman indah","Kesaksian kebaikan Tuhan"]}};
+const AYAT=[["Percayakan dirimu kepada Tuhan sepenuh hati, jangan hanya mengandalkan pengertianmu.","Amsal 3:5"],["Tuhan menggembalakanku, aku tidak akan kekurangan.","Mazmur 23:1"],["Serahkan segala cemasmu kepada-Nya, sebab Ia memedulikanmu.","1 Petrus 5:7"],["Firman-Mu menerangi setiap langkahku.","Mazmur 119:105"],["Jangan takut, sebab Aku menyertaimu.","Yesaya 41:10"],["Kasih setia Tuhan selalu baru setiap pagi.","Ratapan 3:22–23"],["Tuhan punya rancangan damai dan masa depan penuh harapan.","Yeremia 29:11"]];
+const KUTIP=["Satu langkah kecil bersama Tuhan tetaplah sebuah perjalanan.","Tidak apa-apa berjalan pelan. Teruslah berjalan.","Syukur membuat hal sederhana terasa cukup.","Doamu tidak harus indah, cukup jujur.","Hari ini boleh berat, dan harapan tetap ada.","Kamu tidak perlu menyelesaikan semuanya hari ini.","Catat kebaikan kecil, agar kelak kamu mengingatnya."];
+const KEY="bbt2027";let D={},rusak=false;
+try{D=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){rusak=true}
+const $=s=>document.querySelector(s),app=$("#app");
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const btn=(t,f,c="")=>el("button",{textContent:t,onclick:f,className:c});
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const hari=()=>{const t=iso(new Date());return t<"2027-01-01"?"2027-01-01":t>"2027-12-31"?"2027-12-31":t};
+const tgl=(s,o={day:"numeric",month:"long",year:"numeric"})=>new Date(s+"T12:00").toLocaleDateString("id-ID",o);
+const judul=(k,id)=>S[k].m=="date"?tgl(id):S[k].m=="month"?tgl(id+"-01",{month:"long",year:"numeric"}):S[k].m=="one"?S[k].t:tgl(D[k][id].d);
+function simpan(){if(rusak)return false;try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){return false}}
+function nav(a){$("#nav").replaceChildren(btn("Beranda",beranda,a?"":"on"),...Object.keys(S).map(k=>btn(S[k].t,()=>buka(k),a==k?"on":"")))}
+function beranda(){nav();const n=Math.floor(Date.now()/864e5)%7,a=AYAT[n];
+app.replaceChildren(el("div",{className:"center"},el("div",{textContent:"✿ ❀ ✿"}),el("h1",{textContent:"2027 — Berjalan Bersama Tuhan"}),
+el("p",{textContent:"“2027 — Aku tidak harus mengetahui semua yang akan terjadi. Aku hanya perlu percaya kepada Tuhan yang menuntun setiap langkahku.”"}),
+el("p",{textContent:tgl(iso(new Date()),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}),
+el("p",{},el("em",{textContent:a[0]}),el("br"),el("small",{textContent:a[1]+" (parafrase)"})),
+el("p",{textContent:"❀ "+KUTIP[n]}),btn("Mulai menulis",()=>buka("jurnal"),"main"),
+el("h2",{textContent:"Simpan kenanganmu"}),el("div",{className:"row",style:"justify-content:center"},btn("Backup",backup),btn("Pulihkan",pulih),btn("Ekspor PDF",pdf)),
+el("small",{textContent:"Catatan tersimpan hanya di perangkat ini. Backup secara rutin."})));
+if(rusak)app.prepend(el("p",{textContent:"Data tersimpan tidak bisa dibaca, jadi penyimpanan dimatikan agar tidak tertimpa."}))}
+function buka(k,id){const s=S[k];D[k]=D[k]||{};nav(k);
+if(!id)id=s.m=="date"?hari():s.m=="month"?hari().slice(0,7):s.m=="one"?"tujuan":null;
+app.replaceChildren(el("h2",{textContent:"❀ "+s.t}));
+if(id)form(k,id);else app.append(btn("+ Catatan baru",()=>form2(k,"n"+Date.now()),"main"));
+if(s.m=="date"||s.m=="month"){const i=el("input",{type:s.m,value:id,min:s.m=="date"?"2027-01-01":"2027-01",max:s.m=="date"?"2027-12-31":"2027-12",onchange:()=>i.value&&buka(k,i.value)});app.children[0].after(i)}
+if(s.m!="one"){const ids=Object.keys(D[k]).sort((a,b)=>s.m=="list"?(D[k][b].d+b).localeCompare(D[k][a].d+a):b.localeCompare(a));
+if(ids.length)app.append(el("h2",{textContent:"Catatanmu"}),...ids.map(x=>btn(judul(k,x)+" · "+Object.values(D[k][x].v).find(v=>v.trim()).slice(0,60),()=>{s.m=="list"?form2(k,x):buka(k,x);scrollTo(0,0)},"card")))}}
+function form2(k,id){app.replaceChildren(el("h2",{textContent:"❀ "+S[k].t}),btn("‹ Semua catatan",()=>buka(k)));form(k,id)}
+function form(k,id){const s=S[k],r=D[k][id]||{d:hari(),v:{}},st=el("small",{textContent:"Tersimpan otomatis saat kamu mengetik"});
+const save=()=>{if(Object.values(r.v).some(v=>v.trim()))D[k][id]=r;else delete D[k][id];st.textContent=simpan()?"Tersimpan ✿":"Gagal menyimpan. Salin tulisanmu dulu."};
+if(s.m=="list")app.append(el("label",{textContent:"Tanggal "},el("input",{type:"date",value:r.d,onchange:e=>{if(e.target.value){r.d=e.target.value;save()}}})));
+s.q.forEach((q,i)=>app.append(el("label",{textContent:q},el("textarea",{value:r.v[i]||"",oninput:e=>{r.v[i]=e.target.value;save()}}))));
+app.append(el("div",{className:"row"},st,btn("Hapus catatan",()=>{if(!D[k][id])return;const y=el("div",{className:"row"},"Hapus permanen?",btn("Ya, hapus",()=>{delete D[k][id];simpan();buka(k)},"main"),btn("Batal",()=>y.remove()));app.append(y)})))}
+async function backup(){const f=new File([JSON.stringify(D)],"backup-jurnal-"+iso(new Date())+".json",{type:"application/json"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+el("a",{href:URL.createObjectURL(f),download:f.name}).click()}
+function pulih(){const i=el("input",{type:"file",accept:".json"});i.onchange=async()=>{try{const b=JSON.parse(await i.files[0].text());
+for(const k in S)for(const id in b[k]||{}){const r=b[k][id];if(typeof r.d!="string"||!Object.values(r.v).some(v=>v.trim()))continue;D[k]=D[k]||{};D[k][id]=r}
+alert(simpan()?"Catatan dipulihkan. Catatan dengan tanggal sama diganti isi backup.":"Gagal menyimpan.");beranda()}catch(e){alert("Berkas backup tidak bisa dibaca.")}};i.click()}
+function pdf(){const c=$("#cetak");c.replaceChildren(el("h1",{textContent:"2027 — Berjalan Bersama Tuhan"}));
+for(const k in S){const ids=Object.keys(D[k]||{}).sort();if(!ids.length)continue;c.append(el("h2",{textContent:S[k].t}));
+ids.forEach(id=>{const r=D[k][id];c.append(el("section",{},el("h3",{textContent:judul(k,id)}),...S[k].q.flatMap((q,i)=>r.v[i]?[el("b",{textContent:q}),el("p",{textContent:r.v[i]})]:[])))})}
+print()}
+beranda();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script></body></html>
